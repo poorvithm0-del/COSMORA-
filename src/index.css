@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-cosmos-bg: #04070f;
+  --color-cosmos-panel: #0a1122;
+  --color-cosmos-surface: #101a33;
+  --color-cosmos-border: rgba(148, 163, 184, 0.16);
+  --color-cosmos-cyan: #22d3ee;
+  --color-cosmos-blue: #3b82f6;
+  --color-cosmos-violet: #8b5cf6;
+  --color-cosmos-amber: #f59e0b;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #04070f;
+    color: #e2e8f0;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom refined scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(10, 17, 34, 0.45);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.28);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.5);
+  }
+}
+
+/* Solid translucent panel surface over WebGL (no heavy backdrop-blur stalls) */
+.cosmos-panel {
+  background-color: rgba(8, 13, 27, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.cosmos-panel-elevated {
+  background-color: rgba(11, 18, 36, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-effects .cosmos-panel,
+.reduced-effects .cosmos-panel-elevated {
+  background-color: #090f20;
+}
+
+@keyframes cosmo-dash {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+.animate-signal-flow {
+  animation: cosmo-dash 1.2s linear infinite;
+}
+
+@keyframes rocket-flame {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scaleY(1.22) scaleX(0.92);
+    opacity: 0.82;
+  }
+}
+.animate-rocket-flame {
+  animation: rocket-flame 0.14s ease-in-out infinite;
+  transform-origin: top center;
+}

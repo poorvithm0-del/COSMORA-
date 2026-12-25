@@ -1,0 +1,6 @@
+{
+  "name": "COSMORA",
+  "description": "Explore Beyond the Known Universe — Interactive 3D space exploration, spacecraft tracking, mission mind maps, analytics, and Gemini-powered space intelligence platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

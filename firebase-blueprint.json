@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated COSMORA explorer profile and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Display name shown in profile."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Private user email."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "reducedEffects": {
+          "type": "boolean",
+          "description": "Low-GPU reduced effects toggle."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Procedural Web Audio sound toggle."
+        },
+        "distanceUnit": {
+          "type": "string",
+          "enum": ["km", "au", "ly"],
+          "description": "Preferred distance unit."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account profile creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "reducedEffects", "soundEnabled", "distanceUnit", "createdAt", "updatedAt"]
+    },
+    "FavoriteMission": {
+      "title": "Favorite Mission",
+      "description": "A mission bookmarked by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "missionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "missionName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "agency": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "missionId", "missionName", "agency", "category", "createdAt"]
+    },
+    "ExplorationHistory": {
+      "title": "Exploration History",
+      "description": "Recent missions or planets explored by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "missionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "missionName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "visitedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "missionId", "missionName", "section", "visitedAt"]
+    },
+    "QuizProgress": {
+      "title": "Quiz Progress",
+      "description": "Mission quiz score and earned badge for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "missionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bestScore": {
+          "type": "integer"
+        },
+        "totalQuestions": {
+          "type": "integer"
+        },
+        "badgeName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "quizId", "missionId", "bestScore", "totalQuestions", "badgeName", "completedAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private explorer profile document and preferences."
+    },
+    "/users/{userId}/favorites/{missionId}": {
+      "schema": { "$ref": "#/entities/FavoriteMission" },
+      "description": "Bookmarked space missions owned by the user."
+    },
+    "/users/{userId}/history/{entryId}": {
+      "schema": { "$ref": "#/entities/ExplorationHistory" },
+      "description": "Exploration visit log owned by the user."
+    },
+    "/users/{userId}/quizProgress/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizProgress" },
+      "description": "Quiz scores and mission badges owned by the user."
+    }
+  }
+}

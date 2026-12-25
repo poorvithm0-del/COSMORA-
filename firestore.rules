@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'reducedEffects', 'soundEnabled', 'distanceUnit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'reducedEffects', 'soundEnabled', 'distanceUnit', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.reducedEffects is bool
+        && data.soundEnabled is bool
+        && data.distanceUnit in ['km', 'au', 'ly']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavorite(data, userId, missionId) {
+      return data.keys().hasAll(['ownerId', 'missionId', 'missionName', 'agency', 'category', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'missionId', 'missionName', 'agency', 'category', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.missionId is string && data.missionId == missionId && isValidId(data.missionId)
+        && data.missionName is string && data.missionName.size() >= 1 && data.missionName.size() <= 120
+        && data.agency is string && data.agency.size() >= 1 && data.agency.size() <= 60
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHistory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'missionId', 'missionName', 'section', 'visitedAt'])
+        && data.keys().hasOnly(['ownerId', 'missionId', 'missionName', 'section', 'visitedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 80 && isValidId(data.missionId)
+        && data.missionName is string && data.missionName.size() >= 1 && data.missionName.size() <= 120
+        && data.section is string && data.section.size() >= 1 && data.section.size() <= 60
+        && data.visitedAt is timestamp;
+    }
+
+    function isValidQuizProgress(data, userId, quizId) {
+      return data.keys().hasAll(['ownerId', 'quizId', 'missionId', 'bestScore', 'totalQuestions', 'badgeName', 'completedAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'quizId', 'missionId', 'bestScore', 'totalQuestions', 'badgeName', 'completedAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.quizId is string && data.quizId == quizId && isValidId(data.quizId)
+        && data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 80 && isValidId(data.missionId)
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= data.totalQuestions
+        && data.badgeName is string && data.badgeName.size() >= 1 && data.badgeName.size() <= 80
+        && data.completedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'reducedEffects', 'soundEnabled', 'distanceUnit', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerified() && isOwner(userId);
+
+      match /favorites/{missionId} {
+        allow get: if isValidId(userId) && isValidId(missionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(missionId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidFavorite(incoming(), userId, missionId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(missionId) && isVerified() && isOwner(userId);
+      }
+
+      match /history/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidHistory(incoming(), userId)
+          && incoming().visitedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isVerified() && isOwner(userId);
+      }
+
+      match /quizProgress/{quizId} {
+        allow get: if isValidId(userId) && isValidId(quizId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(quizId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidQuizProgress(incoming(), userId, quizId)
+          && incoming().completedAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(quizId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidQuizProgress(incoming(), userId, quizId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().quizId == existing().quizId
+          && incoming().missionId == existing().missionId
+          && incoming().completedAt == existing().completedAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['bestScore', 'badgeName', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(quizId) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}
